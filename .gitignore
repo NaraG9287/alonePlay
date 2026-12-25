@@ -7,4 +7,5 @@ READforME.txt
 s.sql
 r.rls
 node_modules/
+.node/
 dist/
