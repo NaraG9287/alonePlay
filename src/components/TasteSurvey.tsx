@@ -1,0 +1,245 @@
+import { useState } from "react";
+
+export type Activity = "book" | "karaoke" | "park" | "cafe" | "exhibit" | "game";
+
+export interface TastePreferences {
+  mood: "quiet" | "active" | "fun";
+  activities: Activity[];
+  indoorPref: "indoor" | "outdoor" | "any";
+  maxMinutes: 30 | 60 | 120 | 180;
+}
+
+interface TasteSurveyProps {
+  initialValues?: Partial<TastePreferences>;
+  onComplete: (prefs: TastePreferences) => void;
+}
+
+interface Option<T extends string | number> {
+  value: T;
+  label: string;
+}
+
+const MOOD_OPTIONS: Option<TastePreferences["mood"]>[] = [
+  { value: "quiet", label: "조용히 있고 싶어요" },
+  { value: "active", label: "몸을 움직이고 싶어요" },
+  { value: "fun", label: "뭔가 즐기고 싶어요" },
+];
+
+const ACTIVITY_OPTIONS: Option<Activity>[] = [
+  { value: "book", label: "책·서점" },
+  { value: "karaoke", label: "노래" },
+  { value: "park", label: "산책·공원" },
+  { value: "cafe", label: "카페" },
+  { value: "exhibit", label: "전시·공연" },
+  { value: "game", label: "게임·방탈출" },
+];
+
+const INDOOR_OPTIONS: Option<TastePreferences["indoorPref"]>[] = [
+  { value: "indoor", label: "실내가 좋아요" },
+  { value: "outdoor", label: "야외가 좋아요" },
+  { value: "any", label: "상관없어요" },
+];
+
+const TIME_OPTIONS: Option<TastePreferences["maxMinutes"]>[] = [
+  { value: 30, label: "30분" },
+  { value: 60, label: "1시간" },
+  { value: 120, label: "2시간" },
+  { value: 180, label: "3시간 이상" },
+];
+
+interface SingleChoiceProps<T extends string | number> {
+  title: string;
+  options: Option<T>[];
+  selected: T | undefined;
+  onSelect: (value: T) => void;
+}
+
+function SingleChoiceQuestion<T extends string | number>({
+  title,
+  options,
+  selected,
+  onSelect,
+}: SingleChoiceProps<T>) {
+  return (
+    <section className="taste-survey__question">
+      <h2>{title}</h2>
+      <div className="taste-survey__options">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className="taste-survey__option"
+            aria-pressed={selected === option.value}
+            onClick={() => onSelect(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MoodQuestion({
+  value,
+  onSelect,
+}: {
+  value: TastePreferences["mood"] | undefined;
+  onSelect: (value: TastePreferences["mood"]) => void;
+}) {
+  return (
+    <SingleChoiceQuestion
+      title="지금 기분은 어떤가요?"
+      options={MOOD_OPTIONS}
+      selected={value}
+      onSelect={onSelect}
+    />
+  );
+}
+
+function ActivityQuestion({
+  selected,
+  onToggle,
+}: {
+  selected: Activity[];
+  onToggle: (value: Activity) => void;
+}) {
+  return (
+    <section className="taste-survey__question">
+      <h2>어떤 활동을 좋아하나요?</h2>
+      <p>최대 3개까지 선택해 주세요.</p>
+      <div className="taste-survey__options">
+        {ACTIVITY_OPTIONS.map((option) => {
+          const isSelected = selected.includes(option.value);
+          return (
+            <button
+              key={option.value}
+              type="button"
+              className="taste-survey__option"
+              aria-pressed={isSelected}
+              disabled={!isSelected && selected.length >= 3}
+              onClick={() => onToggle(option.value)}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function IndoorQuestion({
+  value,
+  onSelect,
+}: {
+  value: TastePreferences["indoorPref"] | undefined;
+  onSelect: (value: TastePreferences["indoorPref"]) => void;
+}) {
+  return (
+    <SingleChoiceQuestion
+      title="실내와 야외 중 어디가 좋나요?"
+      options={INDOOR_OPTIONS}
+      selected={value}
+      onSelect={onSelect}
+    />
+  );
+}
+
+function TimeQuestion({
+  value,
+  onSelect,
+}: {
+  value: TastePreferences["maxMinutes"] | undefined;
+  onSelect: (value: TastePreferences["maxMinutes"]) => void;
+}) {
+  return (
+    <SingleChoiceQuestion
+      title="시간이 얼마나 남았나요?"
+      options={TIME_OPTIONS}
+      selected={value}
+      onSelect={onSelect}
+    />
+  );
+}
+
+export default function TasteSurvey({ initialValues, onComplete }: TasteSurveyProps) {
+  const [step, setStep] = useState(1);
+  const [completed, setCompleted] = useState(false);
+  const [mood, setMood] = useState<TastePreferences["mood"] | undefined>(
+    initialValues?.mood,
+  );
+  const [activities, setActivities] = useState<Activity[]>(() => {
+    const initialActivities = initialValues?.activities ?? [];
+    if (initialActivities.length > 3 || new Set(initialActivities).size !== initialActivities.length) {
+      throw new Error("초기 활동은 중복 없이 최대 3개까지 선택할 수 있습니다.");
+    }
+    return [...initialActivities];
+  });
+  const [indoorPref, setIndoorPref] = useState<TastePreferences["indoorPref"] | undefined>(
+    initialValues?.indoorPref,
+  );
+  const [maxMinutes, setMaxMinutes] = useState<TastePreferences["maxMinutes"] | undefined>(
+    initialValues?.maxMinutes,
+  );
+
+  const canContinue = [
+    mood !== undefined,
+    activities.length > 0,
+    indoorPref !== undefined,
+    maxMinutes !== undefined,
+  ][step - 1];
+
+  function toggleActivity(value: Activity) {
+    setActivities((current) => {
+      if (current.includes(value)) {
+        return current.filter((activity) => activity !== value);
+      }
+      return current.length < 3 ? [...current, value] : current;
+    });
+  }
+
+  function handleNext() {
+    if (completed || !canContinue) return;
+    if (step < 4) {
+      setStep(step + 1);
+      return;
+    }
+    if (mood === undefined || activities.length === 0 || indoorPref === undefined || maxMinutes === undefined) {
+      throw new Error("모든 질문에 답해야 합니다.");
+    }
+    setCompleted(true);
+    onComplete({ mood, activities: [...activities], indoorPref, maxMinutes });
+  }
+
+  return (
+    <div className="taste-survey">
+      <p className="taste-survey__progress" aria-live="polite">
+        {step} / 4
+      </p>
+      <fieldset className="taste-survey__content" disabled={completed}>
+        {step === 1 && <MoodQuestion value={mood} onSelect={setMood} />}
+        {step === 2 && <ActivityQuestion selected={activities} onToggle={toggleActivity} />}
+        {step === 3 && <IndoorQuestion value={indoorPref} onSelect={setIndoorPref} />}
+        {step === 4 && <TimeQuestion value={maxMinutes} onSelect={setMaxMinutes} />}
+        <div className="taste-survey__navigation">
+          {step > 1 && (
+            <button type="button" className="taste-survey__previous" onClick={() => setStep(step - 1)}>
+              이전
+            </button>
+          )}
+          <button
+            type="button"
+            className="taste-survey__next"
+            disabled={!canContinue}
+            onClick={handleNext}
+          >
+            {step === 4 ? "추천 받기" : "다음"}
+          </button>
+        </div>
+      </fieldset>
+    </div>
+  );
+}
+
+// 사용 예: <TasteSurvey onComplete={(p) => console.log(p)} />

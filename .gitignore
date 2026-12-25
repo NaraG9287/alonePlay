@@ -6,3 +6,5 @@ venv/
 READforME.txt
 s.sql
 r.rls
+node_modules/
+dist/

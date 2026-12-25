@@ -1,6 +1,7 @@
 """카카오 로컬 API를 이용한 주변 장소 검색과 도보 시간 추정.
 
 API 키는 환경변수를 우선하며, 없으면 이 파일 옆의 .env에서 읽는다.
+사용자 위치는 프론트엔드에서 권한을 받아 위도와 경도로 전달해야 한다.
 """
 
 import math
@@ -231,6 +232,16 @@ def collect_all_pages(
         if is_end or page * _MAX_PAGE_SIZE >= min(pageable_count, _MAX_RESULTS):
             break
     return sorted(places[:_MAX_RESULTS], key=_distance)
+
+
+# 프론트엔드에서 받은 사용자 위치를 기준으로 500m 이내 장소를 검색한다.
+def search_nearby(query: str, longitude: float, latitude: float) -> list[dict[str, Any]]:
+    """검색어와 사용자 경도·위도로 500m 이내 장소를 최대 45개 반환한다."""
+    return collect_all_pages(
+        lambda page, size: search_keyword(
+            query, longitude, latitude, 500, page, size
+        )
+    )
 
 
 # 두 좌표 사이의 직선 거리를 미터로 계산한다.
