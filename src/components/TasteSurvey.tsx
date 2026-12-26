@@ -1,4 +1,7 @@
+/// <reference types="vite/client" />
+
 import { useState } from "react";
+import "./TasteSurvey.css";
 
 export type Activity = "book" | "karaoke" | "park" | "cafe" | "exhibit" | "game";
 
@@ -7,6 +10,7 @@ export interface TastePreferences {
   activities: Activity[];
   indoorPref: "indoor" | "outdoor" | "any";
   maxMinutes: 30 | 60 | 120 | 180;
+  source: "quick" | "detailed";
 }
 
 interface TasteSurveyProps {
@@ -47,6 +51,13 @@ const TIME_OPTIONS: Option<TastePreferences["maxMinutes"]>[] = [
   { value: 180, label: "3시간 이상" },
 ];
 
+// 빠른 시작에서 기분별 기본 활동을 채웁니다.
+const QUICK_ACTIVITIES: Record<TastePreferences["mood"], Activity[]> = {
+  quiet: ["book", "cafe"],
+  active: ["park"],
+  fun: ["karaoke", "game", "exhibit"],
+};
+
 interface SingleChoiceProps<T extends string | number> {
   title: string;
   options: Option<T>[];
@@ -61,14 +72,14 @@ function SingleChoiceQuestion<T extends string | number>({
   onSelect,
 }: SingleChoiceProps<T>) {
   return (
-    <section className="taste-survey__question">
+    <section>
       <h2>{title}</h2>
       <div className="taste-survey__options">
         {options.map((option) => (
           <button
             key={option.value}
             type="button"
-            className="taste-survey__option"
+            className={selected === option.value ? "option option--selected" : "option"}
             aria-pressed={selected === option.value}
             onClick={() => onSelect(option.value)}
           >
@@ -105,7 +116,7 @@ function ActivityQuestion({
   onToggle: (value: Activity) => void;
 }) {
   return (
-    <section className="taste-survey__question">
+    <section>
       <h2>어떤 활동을 좋아하나요?</h2>
       <p>최대 3개까지 선택해 주세요.</p>
       <div className="taste-survey__options">
@@ -115,7 +126,7 @@ function ActivityQuestion({
             <button
               key={option.value}
               type="button"
-              className="taste-survey__option"
+              className={isSelected ? "option option--selected" : "option"}
               aria-pressed={isSelected}
               disabled={!isSelected && selected.length >= 3}
               onClick={() => onToggle(option.value)}
@@ -165,6 +176,7 @@ function TimeQuestion({
 
 export default function TasteSurvey({ initialValues, onComplete }: TasteSurveyProps) {
   const [step, setStep] = useState(1);
+  const [detailed, setDetailed] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [mood, setMood] = useState<TastePreferences["mood"] | undefined>(
     initialValues?.mood,
@@ -209,33 +221,69 @@ export default function TasteSurvey({ initialValues, onComplete }: TasteSurveyPr
       throw new Error("모든 질문에 답해야 합니다.");
     }
     setCompleted(true);
-    onComplete({ mood, activities: [...activities], indoorPref, maxMinutes });
+    onComplete({ mood, activities: [...activities], indoorPref, maxMinutes, source: "detailed" });
+  }
+
+  function handleQuickStart() {
+    if (completed || mood === undefined) return;
+    setCompleted(true);
+    onComplete({
+      mood,
+      activities: [...QUICK_ACTIVITIES[mood]],
+      indoorPref: "any",
+      maxMinutes: 60,
+      source: "quick",
+    });
+  }
+
+  function startDetailed() {
+    setDetailed(true);
+    if (mood !== undefined) setStep(2);
   }
 
   return (
     <div className="taste-survey">
-      <p className="taste-survey__progress" aria-live="polite">
-        {step} / 4
-      </p>
-      <fieldset className="taste-survey__content" disabled={completed}>
+      {detailed && (
+        <p className="taste-survey__progress" aria-live="polite">
+          {step} / 4
+        </p>
+      )}
+      <fieldset disabled={completed}>
         {step === 1 && <MoodQuestion value={mood} onSelect={setMood} />}
         {step === 2 && <ActivityQuestion selected={activities} onToggle={toggleActivity} />}
         {step === 3 && <IndoorQuestion value={indoorPref} onSelect={setIndoorPref} />}
         {step === 4 && <TimeQuestion value={maxMinutes} onSelect={setMaxMinutes} />}
-        <div className="taste-survey__navigation">
+        <div className="taste-survey__nav">
           {step > 1 && (
-            <button type="button" className="taste-survey__previous" onClick={() => setStep(step - 1)}>
+            <button type="button" onClick={() => setStep(step - 1)}>
               이전
             </button>
           )}
-          <button
-            type="button"
-            className="taste-survey__next"
-            disabled={!canContinue}
-            onClick={handleNext}
-          >
-            {step === 4 ? "추천 받기" : "다음"}
-          </button>
+          {step === 1 && (
+            <button
+              type="button"
+              disabled={mood === undefined}
+              onClick={handleQuickStart}
+            >
+              빠르게 추천받기
+            </button>
+          )}
+          {!detailed ? (
+            <button
+              type="button"
+              onClick={startDetailed}
+            >
+              자세히 설정하기
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!canContinue}
+              onClick={handleNext}
+            >
+              {step === 4 ? "추천 받기" : "다음"}
+            </button>
+          )}
         </div>
       </fieldset>
     </div>

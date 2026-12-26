@@ -1,0 +1,150 @@
+/* 색상과 간격 등 공통 디자인 값 */
+:root {
+  --survey-background: #faf7f2;
+  --survey-text: #3b3128;
+  --survey-muted: #756d64;
+  --survey-accent: #6b8f71;
+  --survey-hover-border: #a4bca7;
+  --survey-selected-background: #e8f0e9;
+  --survey-border: #e6dfd4;
+  --survey-white: #fff;
+  --survey-card-width: 26.25rem;
+  --survey-card-padding: 1.5rem;
+  --survey-mobile-padding: 1rem;
+  --survey-card-radius: 1rem;
+  --survey-option-radius: 0.75rem;
+  --survey-option-gap: 0.625rem;
+  --survey-option-height: 3rem;
+  --survey-nav-height: 2.75rem;
+  --survey-nav-width: 6rem;
+  --survey-focus-offset: 0.125rem;
+  --survey-transition: 0.15s;
+}
+
+/* 설문 카드 */
+.taste-survey {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--survey-card-width);
+  margin: 0 auto;
+  padding: var(--survey-card-padding);
+  border: 1px solid var(--survey-border);
+  border-radius: var(--survey-card-radius);
+  background: var(--survey-background);
+  color: var(--survey-text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  line-height: 1.5;
+}
+
+/* 기본 필드셋 여백 제거 */
+.taste-survey fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* 진행 표시 */
+.taste-survey__progress {
+  margin: 0 0 var(--survey-mobile-padding);
+  color: var(--survey-muted);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+/* 질문 제목 */
+.taste-survey section h2 {
+  margin: 0 0 var(--survey-mobile-padding);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* 선택지 목록 */
+.taste-survey__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--survey-option-gap);
+}
+
+/* 선택지 버튼 */
+.option {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--survey-option-height);
+  padding: 0 var(--survey-mobile-padding);
+  border: 1px solid var(--survey-border);
+  border-radius: var(--survey-option-radius);
+  background: var(--survey-white);
+  color: var(--survey-text);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color var(--survey-transition), background-color var(--survey-transition);
+}
+
+/* 선택지 상호작용 */
+.option:hover:not(:disabled) {
+  border-color: var(--survey-hover-border);
+}
+
+.option:focus-visible,
+.taste-survey__nav button:focus-visible {
+  outline: 2px solid var(--survey-accent);
+  outline-offset: var(--survey-focus-offset);
+}
+
+.option:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 선택된 선택지 */
+.option.option--selected {
+  border-color: var(--survey-accent);
+  background: var(--survey-selected-background);
+  font-weight: 600;
+}
+
+/* 단계 이동 영역 */
+.taste-survey__nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--survey-option-gap);
+  margin-top: var(--survey-card-padding);
+}
+
+/* 단계 이동 버튼 */
+.taste-survey__nav button {
+  box-sizing: border-box;
+  min-width: var(--survey-nav-width);
+  min-height: var(--survey-nav-height);
+  padding: 0 var(--survey-mobile-padding);
+  border: 1px solid var(--survey-border);
+  border-radius: var(--survey-option-radius);
+  background: var(--survey-white);
+  color: var(--survey-text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.taste-survey__nav button:last-child {
+  border-color: var(--survey-accent);
+  background: var(--survey-accent);
+  color: var(--survey-white);
+}
+
+.taste-survey__nav button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 모바일 카드 여백 */
+@media (max-width: 30rem) {
+  .taste-survey {
+    padding-right: var(--survey-mobile-padding);
+    padding-left: var(--survey-mobile-padding);
+  }
+}
