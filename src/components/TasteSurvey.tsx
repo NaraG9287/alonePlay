@@ -15,7 +15,7 @@ export interface TastePreferences {
 
 interface TasteSurveyProps {
   initialValues?: Partial<TastePreferences>;
-  onComplete: (prefs: TastePreferences) => void;
+  onComplete: (prefs: TastePreferences) => void | Promise<void>;
 }
 
 interface Option<T extends string | number> {
@@ -178,6 +178,8 @@ export default function TasteSurvey({ initialValues, onComplete }: TasteSurveyPr
   const [step, setStep] = useState(1);
   const [detailed, setDetailed] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [mood, setMood] = useState<TastePreferences["mood"] | undefined>(
     initialValues?.mood,
   );
@@ -211,8 +213,24 @@ export default function TasteSurvey({ initialValues, onComplete }: TasteSurveyPr
     });
   }
 
+  async function submitPreferences(preferences: TastePreferences) {
+    if (completed || saving) return;
+    setSaving(true);
+    setSubmitError(null);
+    try {
+      await onComplete(preferences);
+      setCompleted(true);
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : "설문 응답을 저장하지 못했습니다.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function handleNext() {
-    if (completed || !canContinue) return;
+    if (completed || saving || !canContinue) return;
     if (step < 4) {
       setStep(step + 1);
       return;
@@ -220,14 +238,18 @@ export default function TasteSurvey({ initialValues, onComplete }: TasteSurveyPr
     if (mood === undefined || activities.length === 0 || indoorPref === undefined || maxMinutes === undefined) {
       throw new Error("모든 질문에 답해야 합니다.");
     }
-    setCompleted(true);
-    onComplete({ mood, activities: [...activities], indoorPref, maxMinutes, source: "detailed" });
+    void submitPreferences({
+      mood,
+      activities: [...activities],
+      indoorPref,
+      maxMinutes,
+      source: "detailed",
+    });
   }
 
   function handleQuickStart() {
-    if (completed || mood === undefined) return;
-    setCompleted(true);
-    onComplete({
+    if (completed || saving || mood === undefined) return;
+    void submitPreferences({
       mood,
       activities: [...QUICK_ACTIVITIES[mood]],
       indoorPref: "any",
@@ -248,7 +270,7 @@ export default function TasteSurvey({ initialValues, onComplete }: TasteSurveyPr
           {step} / 4
         </p>
       )}
-      <fieldset disabled={completed}>
+      <fieldset disabled={completed || saving}>
         {step === 1 && <MoodQuestion value={mood} onSelect={setMood} />}
         {step === 2 && <ActivityQuestion selected={activities} onToggle={toggleActivity} />}
         {step === 3 && <IndoorQuestion value={indoorPref} onSelect={setIndoorPref} />}
@@ -262,7 +284,7 @@ export default function TasteSurvey({ initialValues, onComplete }: TasteSurveyPr
           {step === 1 && (
             <button
               type="button"
-              disabled={mood === undefined}
+              disabled={mood === undefined || saving}
               onClick={handleQuickStart}
             >
               빠르게 추천받기
@@ -278,7 +300,7 @@ export default function TasteSurvey({ initialValues, onComplete }: TasteSurveyPr
           ) : (
             <button
               type="button"
-              disabled={!canContinue}
+              disabled={!canContinue || saving}
               onClick={handleNext}
             >
               {step === 4 ? "추천 받기" : "다음"}
@@ -286,6 +308,8 @@ export default function TasteSurvey({ initialValues, onComplete }: TasteSurveyPr
           )}
         </div>
       </fieldset>
+      {saving && <p role="status">설문 응답을 저장하고 있습니다...</p>}
+      {submitError && <p role="alert">{submitError}</p>}
     </div>
   );
 }
